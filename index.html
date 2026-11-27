@@ -19,9 +19,52 @@ canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none}
 #run{bottom:104px;width:72px;height:48px;font-size:11px;right:32px}
 #help{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:10px;color:#c6d4e8aa;white-space:nowrap}
 @media(min-width:800px){#joystick{width:140px;height:140px}#stick{left:43px;top:43px}}
+
+/* Main menu — UI only; the 3D city and its scene code stay unchanged */
+#mainMenu{position:fixed;z-index:20;inset:0;display:grid;place-items:center;padding:22px;background:linear-gradient(135deg,rgba(5,10,20,.88),rgba(7,22,35,.76));backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);touch-action:pan-y}
+#mainMenu.hidden{display:none}
+.menu-panel{width:min(100%,760px);padding:clamp(22px,5vw,42px);border:1px solid #66dff477;border-radius:26px;background:linear-gradient(145deg,rgba(12,25,43,.97),rgba(8,14,27,.97));box-shadow:0 24px 90px #0009;text-align:center}
+.menu-kicker{color:#70e6ff;font-size:11px;letter-spacing:5px;font-weight:800}
+.menu-title{font-size:clamp(38px,8vw,68px);font-weight:1000;letter-spacing:2px;line-height:1;margin:13px 0 8px;text-shadow:0 0 28px #20c9ed55}
+.menu-title span{color:#65e4ff}
+.menu-desc{color:#b9cadb;font-size:14px;line-height:1.5;margin:0 auto 26px;max-width:460px}
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 auto 20px;max-width:560px}
+.mode-card{min-height:142px;border:1px solid #7c9aaf55;border-radius:18px;background:#14243a;color:#fff;padding:18px 12px;cursor:pointer;font:inherit;transition:.18s}
+.mode-card:focus-visible,.mode-card.selected{outline:none;border-color:#62e7ff;box-shadow:0 0 0 2px #62e7ff44,0 0 28px #21c6e833;background:#16364a;transform:translateY(-2px)}
+.mode-icon{display:block;font-size:34px;margin-bottom:10px}
+.mode-name{display:block;font-weight:900;font-size:16px;letter-spacing:1px}
+.mode-detail{display:block;color:#b7c8d8;font-size:11px;margin-top:7px;line-height:1.4}
+#startGame{width:min(100%,360px);min-height:54px;border:0;border-radius:14px;background:linear-gradient(90deg,#20b8d3,#68e7ff);color:#071522;font-weight:1000;font-size:15px;letter-spacing:1.5px;cursor:pointer}
+#startGame:disabled{opacity:.35;cursor:not-allowed}
+.menu-foot{color:#8094a8;font-size:10px;margin-top:17px;letter-spacing:1px}
+body[data-control-mode="desktop"] #joystick,body[data-control-mode="desktop"] #run,body[data-control-mode="desktop"] #action{display:none}
+body[data-control-mode="desktop"] #hint{max-width:290px;line-height:1.55}
+@media(max-width:520px){.mode-grid{gap:9px}.mode-card{min-height:132px;padding:14px 8px}.mode-name{font-size:14px}.mode-detail{font-size:10px}.menu-desc{font-size:12px}}
+
 </style>
 </head>
 <body>
+
+<div id="mainMenu">
+ <div class="menu-panel">
+  <div class="menu-kicker">UN MONDE OUVERT EN 3D</div>
+  <div class="menu-title">VICE CITY <span>3D</span></div>
+  <p class="menu-desc">Explore la ville, marche dans les rues et prends le volant. Choisis ton appareil pour afficher les bonnes commandes.</p>
+  <div class="mode-grid">
+   <button class="mode-card" type="button" data-mode="tablet" aria-pressed="false">
+    <span class="mode-icon">📱</span><span class="mode-name">TABLETTE</span>
+    <span class="mode-detail">Joystick tactile<br>Boutons à l'écran</span>
+   </button>
+   <button class="mode-card" type="button" data-mode="desktop" aria-pressed="false">
+    <span class="mode-icon">⌨️</span><span class="mode-name">ORDINATEUR</span>
+    <span class="mode-detail">ZQSD / WASD pour bouger<br>Maj pour sprinter · E pour voiture</span>
+   </button>
+  </div>
+  <button id="startGame" type="button" disabled>CHOISIS TON APPAREIL</button>
+  <div class="menu-foot">PROTOTYPE EN DÉVELOPPEMENT · VILLE CONSERVÉE</div>
+ </div>
+</div>
+
 <div id="hud">
  <div id="brand">VICE CITY 3D<div id="sub">OPEN WORLD • PROTOTYPE 0.1</div></div>
  <div id="status">À PIED — Explore la ville</div>
@@ -33,6 +76,25 @@ canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none}
 </div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+let selectedMode=null;
+const modeCards=[...document.querySelectorAll('.mode-card')];
+const startButton=document.querySelector('#startGame');
+modeCards.forEach(card=>card.addEventListener('click',()=>{
+ selectedMode=card.dataset.mode;
+ modeCards.forEach(item=>{const active=item===card;item.classList.toggle('selected',active);item.setAttribute('aria-pressed',String(active))});
+ startButton.disabled=false;
+ startButton.textContent='LANCER LA PARTIE';
+}));
+startButton.addEventListener('click',()=>{
+ if(!selectedMode)return;
+ document.body.dataset.controlMode=selectedMode;
+ document.querySelector('#mainMenu').classList.add('hidden');
+ document.querySelector('#hint').innerHTML=selectedMode==='tablet'
+  ?'Joystick : bouger<br>SPRINT : courir<br>VOITURE : entrer / sortir'
+  :'ZQSD / WASD : bouger<br>MAJ : sprinter · E : entrer / sortir';
+ document.querySelector('#status').textContent='À PIED — Explore la ville';
+});
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x91c9dc); scene.fog=new THREE.Fog(0x91c9dc,65,210);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
 const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.7)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; document.body.appendChild(renderer.domElement);
@@ -89,7 +151,7 @@ joyEl.addEventListener('pointerdown',e=>{joyEl.setPointerCapture(e.pointerId);jo
 document.querySelector('#run').addEventListener('pointerdown',()=>sprint=true);document.querySelector('#run').addEventListener('pointerup',()=>sprint=false);document.querySelector('#run').addEventListener('pointerleave',()=>sprint=false);
 function toggleCar(){if(!driving&&player.position.distanceTo(car.position)<5){driving=true;player.visible=false;document.querySelector('#status').textContent='AU VOLANT — Conduis dans la ville';document.querySelector('#action').textContent='SORTIR'}else if(driving){driving=false;player.visible=true;player.position.copy(car.position).add(new THREE.Vector3(2,0,0));document.querySelector('#status').textContent='À PIED — Explore la ville';document.querySelector('#action').textContent='VOITURE';speed=0}}
 document.querySelector('#action').addEventListener('click',toggleCar);
-const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key==='e')toggleCar()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key==='e')toggleCar();if(e.key==='Shift')sprint=true});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.key==='Shift')sprint=false});
 const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
  let ix=joy.x+(keys.d?1:0)-(keys.a?1:0), iy=joy.y+(keys.s?1:0)-(keys.w?1:0);
  if(driving){const throttle=-iy;speed+=throttle*17*dt;speed*=Math.pow(.985,dt*60);speed=THREE.MathUtils.clamp(speed,-8,24);heading-=ix*dt*(.8+Math.abs(speed)*.055)*Math.sign(speed||1);car.rotation.y=heading;car.position.x+=Math.sin(heading)*speed*dt;car.position.z+=Math.cos(heading)*speed*dt;car.position.x=THREE.MathUtils.clamp(car.position.x,-116,116);car.position.z=THREE.MathUtils.clamp(car.position.z,-116,116);
